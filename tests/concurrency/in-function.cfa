@@ -1,0 +1,317 @@
+#include <coroutine.hfa>
+#include <cofor.hfa>
+#include <thread.hfa>
+#include <actor.hfa>
+#include <mutex_stmt.hfa>
+
+#include <array.hfa>
+#include <exception.hfa>
+#include <Exception.hfa>
+#include <math.trait.hfa>
+
+#ifdef SHOW_NONDETERMINISM
+#define DETONLY(...)
+#define NONDET(...) __VA_ARGS__
+#else
+#define DETONLY(...) __VA_ARGS__
+#define NONDET(...)
+#endif
+
+// Thrown, uncaught, in the cancellation cases.  Declared at file scope because a nested exception
+// declaration does not work yet.
+ExceptionDecl( cpu_on_fire );
+
+#define MSG( ex ) ( (ex)->virtual_table->msg( ex ) )
+
+forall( T, [N] | additive(T) | equality(T) | { void takeAnswer(T); } ) {
+
+    void test_generator( array( T, N ) & x, array( T, N ) & y ) {
+        printf("--- test_generator\n");
+        generator Sum {
+            array( T, N ) & a;
+            T result;
+            size_t i;
+        };
+        void ?{}( Sum & this, array( T, N ) & a ) {
+            ( & this.a ){ & a };
+            ( this.result ){ 0 };
+            ( this.i ){ 0 };
+        }
+        void main( Sum & this ) with( this ) {
+            for( ; i < N; i += 1 ) {
+                result += a[i];
+                suspend;
+            }
+            takeAnswer( result );
+        }
+        Sum sx = {x}, sy = {y};
+        for ( N ) {                    // drive their loops
+            resume(sx);
+            resume(sy);
+        }
+        resume(sx);                    // let them print and finish
+        resume(sy);
+    }
+
+    void test_coroutine( array( T, N ) & x, array( T, N ) & y ) {
+        printf("--- test_coroutine\n");
+        coroutine Sum {
+            array( T, N ) & a;
+            bool doCancel;
+        };
+        void ?{}( Sum & this, array( T, N ) & a, bool doCancel ) {
+            ( & this.a ){ & a };
+            this.doCancel = doCancel;
+        }
+        // The coroutine and thread cases use each type before its main is defined,
+        // including through a cancellation, which reads the type's default vtable.
+        // Generally, programmers would avoid this ordering.  But the door is left
+        // open by thenecessary implied forward declaration of main, so the test
+        // exercises this case, where the framework is being pushed harder.
+
+        // Happy
+        {
+            Sum sx = {x, false}, sy = {y, false};
+            for ( N ) {                // drive their loops
+                resume(sx);
+                resume(sy);
+            }
+            resume(sx);                // let them print and finish
+            resume(sy);
+        }
+
+        // Cancellation: reads the default vtable
+        {
+            Sum sc = {x, true};
+            try {
+                resume(sc);
+            } catchResume ( CoroutineCancelled(Sum) * e ) { // FIXME: makes more sense as catch; catchResume works around bug TBD (catch vesion leaks memory of the_exception)
+                printf( "cancelled: %s\n",
+                    e->the_exception ? MSG( e->the_exception ) : "(no inner exception)" );
+            }
+        }
+
+        // (Definition)
+        void main( Sum & this ) with( this ) {
+            if ( doCancel ) throw ExceptionInst( cpu_on_fire );  // uncaught: cancels the stack
+            T result = 0;
+            for( i; N ) {
+                result += a[i];
+                suspend;
+            }
+            takeAnswer( result );
+        }
+    }
+
+    void test_corun( array( T, N ) & x, array( T, N ) & y ) {
+        printf("--- test_corun\n");
+        void sum( array( T, N ) & a, T & result ) {
+            for( i; N ) {
+                result += a[i];
+            }
+            NONDET( takeAnswer(result); )
+        }
+
+        T rx = 0, ry = 0;
+        {
+            corun sum( x, rx );
+            corun sum( y, ry );
+        }
+
+        DETONLY( takeAnswer( rx ); )
+        DETONLY( takeAnswer( ry ); )
+    }
+
+    void test_cofor( array( T, N ) & x, array( T, N ) & y ) {
+        printf("--- test_cofor\n");
+        void sum( array( T, N ) & a, T & result ) {
+            for( i; N ) {
+                result += a[i];
+            }
+            NONDET( takeAnswer(result); )
+        }
+
+        array( array( T, N ) *, 2 ) a;
+        a[0] = & x;  a[1] = & y;
+        array( T, 2 ) r = { 0 };
+        cofor( thrd; 2 ) {
+            sum( * a[thrd], r[thrd] );
+        }
+
+        DETONLY( takeAnswer( r[0] ); )
+        DETONLY( takeAnswer( r[1] ); )
+    }
+
+    void test_actor( array( T, N ) & x, array( T, N ) & y ) {
+        printf("--- test_actor\n");
+        struct SumMsg {
+            inline message;
+            array( T, N ) & a;
+            T & result;
+        };
+        void ?{}( SumMsg & this, array( T, N ) & a, T & result ) {
+            ( & this.a ){ & a };
+            ( & this.result ){ & result };
+        }
+        struct Sum { inline actor; };
+        allocation receive( Sum &, SumMsg & this ) with( this ) {
+            for( i; N ) {
+                result += a[i];
+            }
+            NONDET( takeAnswer(result); )
+            return Finished;
+        }
+        T rx = 0, ry = 0;
+        SumMsg mx = {x, rx}, my = {y, ry};
+        actor_start();
+        Sum sx, sy;
+        sx | mx;  sy | my;
+        actor_stop();
+        DETONLY( takeAnswer( rx ); )
+        DETONLY( takeAnswer( ry ); )
+    }
+
+    void test_thread( array( T, N ) & x, array( T, N ) & y ) {
+        printf("--- test_thread\n");
+        thread Sum {
+            array( T, N ) & a;
+            T & result;
+            bool doCancel;
+        };
+        void ?{}( Sum & this, array( T, N ) & a, T & result, bool doCancel ) {
+            ( & this.a ){ & a };
+            ( & this.result ){ & result };
+            this.doCancel = doCancel;
+        }
+        // A second 'concurrency' type in the same scope, so that two nested default vtables
+        // (ThreadCancelled and CoroutineCancelled) occur side by side.  Keep both type
+        // definitions in scope at both usage sites.
+        coroutine Total {
+            T & a;
+            T & b;
+            bool doCancel;
+        };
+        void ?{}( Total & this, T & a, T & b, bool doCancel ) {
+            ( & this.a ){ & a };
+            ( & this.b ){ & b };
+            this.doCancel = doCancel;
+        }
+
+        // Like test_coroutine, use the types before giving mains
+
+        // Thread (Sum) happy
+        {
+            T rx = 0, ry = 0;
+            { Sum sx = {x, rx, false}, sy = {y, ry, false}; }
+            DETONLY( takeAnswer( rx ); )
+            DETONLY( takeAnswer( ry ); )
+        }
+
+        // Thread (Sum) cancellation: reads thread's default vtable
+        {
+            T rc = 0;
+            Sum sc = {x, rc, true};
+            try {
+                join( sc );
+            } catchResume ( ThreadCancelled(Sum) * e ) { // FIXME: makes more sense as catch; see test_coroutine
+                printf( "thread cancelled: %s\n",
+                    e->the_exception ? MSG( e->the_exception ) : "(no inner exception)" );
+            }
+        }
+
+        // Coroutine (Total) happy
+        {
+            printf("x "); takeAnswer(x[N-1]);
+            printf("y "); takeAnswer(y[N-1]);
+            printf("= ");
+            Total t = {x[N-1], y[N-1], false};
+            resume( t );
+        }
+
+        // Coroutine (Total) cancellation: reads coroutine's default vtable
+        {
+            Total tc = {x[0], y[0], true};
+            try {
+                resume( tc );
+            } catchResume ( CoroutineCancelled(Total) * e ) { // FIXME: makes more sense as catch; see test_coroutine
+                printf( "coroutine cancelled: %s\n",
+                    e->the_exception ? MSG( e->the_exception ) : "(no inner exception)" );
+            }
+        }
+
+        // (Definitions)
+        void main( Sum & this ) with( this ) {
+            if ( doCancel ) throw ExceptionInst( cpu_on_fire );  // uncaught: cancels the stack
+            for( i; N ) {
+                result += a[i];
+            }
+            NONDET( takeAnswer(result); )
+        }
+        void main( Total & this ) with( this ) {
+            if ( doCancel ) throw ExceptionInst( cpu_on_fire );  // uncaught: cancels the stack
+            takeAnswer( a + b );
+        }
+    }
+
+    void test_monitor( array( T, N ) & x, array( T, N ) & y ) {
+        printf("--- test_monitor\n");
+        monitor Sum {
+            T result;
+        };
+        void ?{}( Sum & this ) {
+            ( this.result ){ 0 };
+        }
+        // v is by reference only to work around a bug: a nested function taking T by value fails to link (missing adapter)
+        void add( Sum & mutex this, T & v ) {
+            this.result += v;
+        }
+        Sum sx, sy;
+        cofor( i; N ) {                // hit each variation concurrently
+            add( sx, x[i] );           // mutex member: Sum parameter
+            mutex( sy ) {              // mutex statement: uses the generated lock/unlock
+                sy.result += y[i];
+            }
+        }
+        takeAnswer( sx.result );       // no NONDET option; concurrency here is not x-vs-y; it's partial sums
+        takeAnswer( sy.result );
+    }
+
+    void runGauntlet( array( T, N ) & x, array( T, N ) & y ) {
+        test_generator( x, y );
+        test_coroutine( x, y );
+        test_corun( x, y );
+        test_cofor( x, y );
+        test_actor( x, y );
+        test_thread( x, y );
+        test_monitor( x, y );
+    }
+}
+
+void driveGauntletOne() {
+    printf("=== ONE\n");
+    array( float, 42 ) x, y;
+    for ( i; 42 ) x[i] = 10.0 * i;
+    for ( i; 42 ) y[i] = 0.1 * i;
+
+    void takeAnswer( float v ) {
+        printf( "%g\n", v );
+    }
+    runGauntlet( x, y );
+}
+
+void driveGauntletTwo( const size_t n ) {
+    printf("=== TWO\n");
+    array( short, n ) x, y;
+    for ( i; n ) x[i] = 10 * i;
+    for ( i; n ) y[i] = - i;
+
+    void takeAnswer( short v ) {
+        printf( "%d\n", v );
+    }
+    runGauntlet( x, y );
+}
+
+int main() {
+    driveGauntletOne();
+    driveGauntletTwo(17);
+}

@@ -1,0 +1,8 @@
+------- types
+NoDat
+OneDat 32
+TwoDat 17 3.14
+------- "catch ..."
+NoDat
+------- ExceptionPtr
+caught

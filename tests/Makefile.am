@@ -72,6 +72,7 @@ WFLAGS_OPT_LAX_WAITING_ON_303 = \
 	concurrency/actors/poison \
 	concurrency/actors/static \
 	concurrency/actors/types \
+	concurrency/in-function \
 	io/away_fair \
 	io/comp_basic \
 	io/comp_fair \

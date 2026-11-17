@@ -46,8 +46,21 @@ namespace {
 		}
 	};
 
-	struct ZeroOneObjectHider final {
-		ast::ObjectDecl const * postvisit( ast::ObjectDecl const * decl ) {
+	/// Marks zero_t/one_t objects unused, except aggregate fields.
+	struct ZeroOneObjectHider final : public ast::WithGuards {
+		// Is the next ObjectDecl visited a direct member of an aggregate?
+		bool atMemberLevel = false;
+
+		void previsit( ast::AggregateDecl const * ) {
+			GuardValue( atMemberLevel ) = true;
+		}
+
+		ast::ObjectDecl const * previsit( ast::ObjectDecl const * decl ) {
+			// Decide in previsit, before this guard hides the aggregate's setting.
+			bool isField = atMemberLevel;
+			// Nothing beneath a member is itself a member.
+			GuardValue( atMemberLevel ) = false;
+			if ( isField ) return decl;
 			if ( decl->type.as<ast::ZeroType>() || decl->type.as<ast::OneType>() ) {
 				ast::ObjectDecl * mutDecl = ast::mutate( decl );
 				mutDecl->attributes.push_back( new ast::Attribute( "unused" ) );

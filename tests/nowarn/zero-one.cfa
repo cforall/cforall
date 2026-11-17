@@ -1,0 +1,34 @@
+forall( | { int g( zero_t ); } )
+void f( ) {
+    g( 0 );
+}
+
+forall( T )
+T g( zero_t ) {
+    printf( "%zd\n", sizeof(T) );
+    return (T){};
+}
+
+// make a thunk that does not use its argument; ensure no unused-arg warning
+void test_thunk_unused() {
+    printf( "test_thunk_unused\n" );
+    f();
+}
+
+forall( Args ... )
+void h( Args ) {}
+
+// pass a zero/one_t in a concrete ttype; ensure no "attribute-unused can't go here" warning
+void test_ttype_no_misplaced_unused() {
+    printf( "test_ttype_no_misplaced_unused\n" );
+    h(0);
+    h(1);
+    h(5);
+    printf( "done\n" );
+}
+
+int main() {
+    test_thunk_unused();
+    test_ttype_no_misplaced_unused();
+    return 0;
+}

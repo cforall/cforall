@@ -556,7 +556,7 @@ std::string buildInitializer(
 }
 
 /// Visitor for collecting and printing resolver prototype output.
-class ProtoDump : public ast::WithShortCircuiting, ast::WithVisitorRef<ProtoDump> {
+class ProtoDump : public ast::WithShortCircuiting {
 	/// Declarations in this scope.
 	// Set is used for ordering of printing.
 	std::set<std::string> decls;

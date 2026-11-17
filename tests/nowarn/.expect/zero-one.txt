@@ -1,0 +1,4 @@
+test_thunk_unused
+4
+test_ttype_no_misplaced_unused
+done

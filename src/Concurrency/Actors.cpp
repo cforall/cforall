@@ -194,7 +194,10 @@ class FwdDeclTable {
 // generates the definitions of send operators for actors
 // collects data needed for next pass that does the circular defn resolution
 //     for message send operators (via table above)
-struct GenFuncsCreateTables : public ast::WithDeclsToAdd {
+// Additions go through the WithScopedAdds API, so that actors and messages can be declared
+// inside a function body.  The send-operator fwd is tabled as a file-scope draft; when
+// FwdDeclOperator places it, it gets localized for _that_ landing site.
+struct GenFuncsCreateTables : public ast::WithScopedAdds {
 	unordered_set<const StructDecl *> & actorStructDecls;
 	unordered_set<const StructDecl *> & messageStructDecls;
 	const StructDecl *& requestDecl;
@@ -301,7 +304,7 @@ struct GenFuncsCreateTables : public ast::WithDeclsToAdd {
 				{ Function::Inline }
 			);
 
-			declsToAddAfter.push_back( receiveWrapper );
+			addsAfter.funcDefn( receiveWrapper );
 
 			//////////////////////////////////////////////////////////////////////
 			// The following generates this send message operator routine for all receive(derived_actor &, derived_msg &) functions
@@ -445,7 +448,7 @@ struct GenFuncsCreateTables : public ast::WithDeclsToAdd {
 			forwardDecls.insertDecl( *actorIter, *messageIter , ast::deepCopy( sendOperatorFunction ) );
 
 			sendOperatorFunction->stmts = sendBody;
-			declsToAddAfter.push_back( sendOperatorFunction );
+			addsAfter.funcDefn( sendOperatorFunction );
 		}
 	}
 
@@ -459,7 +462,9 @@ struct GenFuncsCreateTables : public ast::WithDeclsToAdd {
 
 // separate pass is needed since this pass resolves circular defn issues
 // generates the forward declarations of the send operator for actor routines
-struct FwdDeclOperator : public ast::WithDeclsToAdd {
+// Additions go through the WithScopedAdds API, which makes each fwd valid at
+// the scope of the struct it follows.
+struct FwdDeclOperator : public ast::WithScopedAdds {
 	unordered_set<const StructDecl *> & actorStructDecls;
 	unordered_set<const StructDecl *> & messageStructDecls;
 	FwdDeclTable & forwardDecls;
@@ -484,9 +489,9 @@ struct FwdDeclOperator : public ast::WithDeclsToAdd {
 			messageStructDecls.erase( messageIter );
 		}
 
-		// add the fwd decls to declsToAddAfter
+		// add the fwd decls after this struct, valid at its scope
 		for ( FunctionDecl * func : toAddAfter ) {
-			declsToAddAfter.push_back( func );
+			addsAfter.funcFwd( func );
 		}
 	}
 

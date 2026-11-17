@@ -386,7 +386,7 @@ namespace {
 class Resolver final
 : public ast::WithSymbolTable, public ast::WithGuards,
   public ast::WithVisitorRef<Resolver>, public ast::WithShortCircuiting,
-  public ast::WithStmtsToAdd {
+  public ast::WithStmtsToAdd, public ast::WithFunctionScope {
 
 	ast::ptr< ast::Type > functionReturn = nullptr;
 	ast::CurrentObject currentObject;

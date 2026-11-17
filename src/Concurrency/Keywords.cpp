@@ -124,7 +124,9 @@ ast::FunctionDecl * fixupGenerics(
 // augment the aggregate kind with fields and generate appropriate companion routines.  The location
 // of any extra fields is specified in addField.
 
-struct ConcurrentSueKeyword : public ast::WithDeclsToAdd {
+// Additions go through the WithScopedAdds API, so that a concurrent type can also be declared
+// inside a function body.
+struct ConcurrentSueKeyword : public ast::WithScopedAdds {
 	ConcurrentSueKeyword(
 		std::string&& type_name, std::string&& field_name,
 		std::string&& getter_name, std::string&& context_error,
@@ -152,6 +154,7 @@ struct ConcurrentSueKeyword : public ast::WithDeclsToAdd {
 
 	const ast::StructDecl * handleStruct( const ast::StructDecl * );
 	void handleMain( const ast::FunctionDecl *, const ast::StructInstType * );
+	void addVtableDefns( const CodeLocation &, const ast::StructInstType * );
 	void addTypeId( const ast::StructDecl * );
 	void addVtableForward( const ast::StructDecl * );
 	const ast::FunctionDecl * forwardDeclare( const ast::StructDecl * );
@@ -352,6 +355,61 @@ const ast::Expr * ConcurrentSueKeyword::postvisit(
 	return expr;
 }
 
+/*
+VTable gen patterns
+
+WithScopedAdds manages making decls/definitions right for the context in which we choose to add
+them.  Beyond that, the right place to add coroutine-cancelled vtable definitions also depends
+on block-vs-file scope.
+
+At file scope, the arrangement picks one translation unit to define and export the symbols.
+
+	user's	generated
+	v		v
+
+	 /---->	vtable_t & get_exception_vtable(...);                    // fwd
+	/----->	extern vtable_t & const _default_vtable;                 // fwd
+	coroutine S {...};
+		// ... autogens, depend on vtable decls
+	void f() {
+	    S s{...}; resume( s );
+	}
+	    /->	vtable_t _default_vtable_object_declaration = {...};     // standalone
+	   /-->	vtable_t & const _default_vtable =                       // completion
+	  /	   		_default_vtable_object_declaration;
+	 /---->	vtable_t & get_exception_vtable(...)                     // completion
+	/      		{ return _default_vtable_object_declaration; }
+	void main( S & ) {...}
+
+Because main could be in a different translation unit than the resume call in f, we attach the
+vtable definitions, which must occur exactly once, to the main definition, which the user must
+assure occurs exactly once.  The linker takes care of assuring that every forward is bound to
+its completion before the ctor and resume calls in f can occur.
+
+At block scope, the arrangement makes the setup correct as soon as it might be used.
+
+  void g() {
+	 /---->	auto get_exception_vtable(...);                          // fwd
+	/----->	vtable_t & _default_vtable;                              // standalone, not const
+	coroutine T {...};
+	\	// ... autogens, depend on vtable decls
+	 \---->	vtable_t _default_vtable_object_declaration = {...};     // standalone
+	  \--->	&_default_vtable = &_default_vtable_object_declaration;  // assignment
+	   \-->	vtable_t & get_exception_vtable(...)                     // completion
+	       		{ return _default_vtable_object_declaration; }
+	T t{...}; resume( t );
+	void main( T & ) {...}
+  }
+
+Because everything must occur in the body of g, there is no question about whether completions
+ought to occur "here."  But C has no forward declaration of local variables, only standalone
+declaration.  No definition of _default_vtable_object_declaration is possible before the struct
+definition because one of the vtable slots contains the struct's size.  The ctor and resume
+calls micht occur as soon as the struct is declared; the linker is not taking care of binding
+_default_vtable.  So, we attach the vtable definitions to the struct definition.
+
+*/
+
 const ast::StructDecl * ConcurrentSueKeyword::handleStruct(
 		const ast::StructDecl * decl ) {
 	assert( decl->body );
@@ -379,15 +437,24 @@ const ast::StructDecl * ConcurrentSueKeyword::handleStruct(
 		addLockUnlockRoutines( decl );
 	}
 
+	if ( !exception_name.empty() && isInFunction() ) {
+		addVtableDefns( decl->location, new ast::StructInstType( decl ) );
+	}
+
 	return decl;
 }
 
 void ConcurrentSueKeyword::handleMain(
 		const ast::FunctionDecl * decl, const ast::StructInstType * type ) {
+	// Nested, handleStruct has already added the vtable definitions.
+	if ( isInFunction() ) return;
+	addVtableDefns( decl->location, type );
+}
+
+void ConcurrentSueKeyword::addVtableDefns(
+		const CodeLocation & location, const ast::StructInstType * type ) {
 	assert( vtable_decl );
 	assert( except_decl );
-
-	const CodeLocation & location = decl->location;
 
 	std::vector<ast::ptr<ast::Expr>> poly_args = {
 		new ast::TypeExpr( location, type ),
@@ -399,8 +466,8 @@ void ConcurrentSueKeyword::handleMain(
 		type,
 		nullptr
 	);
-	declsToAddAfter.push_back( vtable_object );
-	declsToAddAfter.push_back(
+	addsAfter.objDefnStandalone( vtable_object );
+	addsAfter.objDefnCompletion(
 		new ast::ObjectDecl(
 			location,
 			Virtual::concurrentDefaultVTableName(),
@@ -409,7 +476,7 @@ void ConcurrentSueKeyword::handleMain(
 				new ast::VariableExpr( location, vtable_object ) )
 		)
 	);
-	declsToAddAfter.push_back( Virtual::makeGetExceptionFunction(
+	addsAfter.funcDefn( Virtual::makeGetExceptionFunction(
 		location,
 		vtable_object,
 		new ast::StructInstType( except_decl, copy( poly_args ) )
@@ -424,8 +491,7 @@ void ConcurrentSueKeyword::addTypeId( const ast::StructDecl * decl ) {
 		new ast::StructInstType( typeid_decl, ast::CV::Const );
 	typeid_type->params.push_back(
 		new ast::TypeExpr( location, new ast::StructInstType( decl ) ) );
-	declsToAddBefore.push_back(
-		Virtual::makeTypeIdInstance( location, typeid_type ) );
+	addsBefore.objDefnStandalone( Virtual::makeTypeIdInstance( location, typeid_type ) );
 	// If the typeid_type is going to be kept, the other reference will have been made by now, but
 	// we also get to avoid extra mutates.
 	ast::ptr<ast::StructInstType> typeid_cleanup = typeid_type;
@@ -438,22 +504,20 @@ void ConcurrentSueKeyword::addVtableForward( const ast::StructDecl * decl ) {
 	std::vector<ast::ptr<ast::Expr>> poly_args = {
 		new ast::TypeExpr( location, new ast::StructInstType( decl ) ),
 	};
-	declsToAddBefore.push_back( Virtual::makeGetExceptionForward(
+	addsBefore.funcFwd( Virtual::makeGetExceptionForward(
 		location,
 		new ast::StructInstType( vtable_decl, copy( poly_args ) ),
 		new ast::StructInstType( except_decl, copy( poly_args ) )
 	) );
-	ast::ObjectDecl * vtable_object = Virtual::makeVtableForward(
-		location,
-		"_default_vtable_object_declaration",
-		new ast::StructInstType( vtable_decl, std::move( poly_args ) )
-	);
-	declsToAddBefore.push_back( vtable_object );
-	declsToAddBefore.push_back(
+	// Only the reference needs an early declaration: the autogen dtor uses it.  The vtable object
+	// it refers to does not.
+	addsBefore.objFwd(
 		new ast::ObjectDecl(
 			location,
 			Virtual::concurrentDefaultVTableName(),
-			new ast::ReferenceType( vtable_object->type, ast::CV::Const ),
+			new ast::ReferenceType(
+				new ast::StructInstType( vtable_decl, std::move( poly_args ) ),
+				ast::CV::Const ),
 			nullptr,
 			ast::Storage::Extern,
 			ast::Linkage::Cforall
@@ -514,9 +578,9 @@ const ast::FunctionDecl * ConcurrentSueKeyword::forwardDeclare(
 		main_decl = fixupGenerics( main_decl, decl );
 	}
 
-	declsToAddBefore.push_back( forward );
-	if ( needs_main ) declsToAddBefore.push_back( main_decl );
-	declsToAddBefore.push_back( get_decl );
+	addsBefore.structFwd( forward );
+	if ( needs_main ) addsBefore.funcFwd( main_decl );
+	addsBefore.funcFwd( get_decl );
 
 	return get_decl;
 }
@@ -561,7 +625,7 @@ void ConcurrentSueKeyword::addGetRoutines(
 	);
 
 	decl->stmts = new ast::CompoundStmt( location, { stmt } );
-	declsToAddAfter.push_back( decl );
+	addsAfter.funcDefn( decl );
 }
 
 void ConcurrentSueKeyword::addLockUnlockRoutines(
@@ -640,12 +704,14 @@ void ConcurrentSueKeyword::addLockUnlockRoutines(
 		)
 	} );
 
-	declsToAddAfter.push_back( lock_decl );
-	declsToAddAfter.push_back( unlock_decl );
+	addsAfter.funcDefn( lock_decl );
+	addsAfter.funcDefn( unlock_decl );
 }
 
 
 // --------------------------------------------------------------------------
+// Not a WithScopedAdds core: it adds statements only inside a generator main's own body, so there
+// is no choice between file scope and nested.
 struct SuspendKeyword final :
 		public ast::WithStmtsToAdd, public ast::WithGuards {
 	SuspendKeyword() = default;
@@ -868,7 +934,12 @@ const ast::Stmt * SuspendKeyword::make_coroutine_suspend(
 }
 
 // --------------------------------------------------------------------------
-struct MutexKeyword final : public ast::WithDeclsToAdd {
+// Adds no declarations, so it has no WithDeclsToAdd (nor WithScopedAdds).  The commented-out code
+// at the end of addStatements is an earlier lowering of the mutex statement, which added a pair
+// of lock/unlock helper routines before each statement.  If that comes back, the helpers are
+// always nested functions (a mutex statement is always inside a function), so they must be added
+// through WithScopedAdds.
+struct MutexKeyword final {
 	const ast::FunctionDecl * postvisit( const ast::FunctionDecl * decl );
 	void postvisit( const ast::StructDecl * decl );
 	const ast::Stmt * postvisit( const ast::MutexStmt * stmt );

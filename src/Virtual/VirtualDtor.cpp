@@ -118,7 +118,10 @@ struct CollectStructDecls : public ast::WithGuards {
 // generates the call to the virtual dtor routine in each appropriate ctor
 // collects data needed for next pass that does the circular defn resolution
 //     for dtor setters and delete fns (via table above)
-struct GenFuncsCreateTables : public ast::WithDeclsToAdd {
+// Additions go through the WithScopedAdds API, so that these types can be declared inside a
+// function body.  The defns are tabled as file-scope drafts; when GenSetDtor places one,
+// it gets localized for _that_ landing site.
+struct GenFuncsCreateTables : public ast::WithScopedAdds {
 	unordered_map<const StructDecl *, CtorDtor> & structDecls;
 	CtorDtorTable & torDecls;
 	const StructDecl ** virtualDtor;
@@ -262,7 +265,7 @@ struct GenFuncsCreateTables : public ast::WithDeclsToAdd {
 			{ Function::Inline }
 		);
 
-		declsToAddBefore.push_back( ast::deepCopy( setDtorFunction ) );
+		addsBefore.funcFwd( ast::deepCopy( setDtorFunction ) );
 
 		setDtorFunction->stmts = setDtorBody;
 
@@ -333,7 +336,7 @@ struct GenFuncsCreateTables : public ast::WithDeclsToAdd {
 			{ Function::Inline }
 		);
 
-		declsToAddBefore.push_back( ast::deepCopy( deleteFn ) );
+		addsBefore.funcFwd( ast::deepCopy( deleteFn ) );
 
 		deleteFn->stmts = deleteFnBody;
 
@@ -350,7 +353,9 @@ struct GenFuncsCreateTables : public ast::WithDeclsToAdd {
 // generates the function defns of __CFA_set_dtor
 // separate pass is needed since  __CFA_set_dtor needs to be defined after
 //   the last dtor defn which is found in prior pass
-struct GenSetDtor : public ast::WithDeclsToAdd {
+// Additions go through the WithScopedAdds API, which makes each defn valid at the scope of the
+// dtor it follows.
+struct GenSetDtor : public ast::WithScopedAdds {
 	unordered_map<const StructDecl *, CtorDtor> & structDecls; // set of decls that inherit from virt dtor
 	CtorDtorTable & torDecls;
 
@@ -371,8 +376,8 @@ struct GenSetDtor : public ast::WithDeclsToAdd {
 		// returns nullptr if not in table
 		FunctionDecl * maybeAdd = torDecls.getToAddLater( instType->aggr(), mutate( decl ), &deleteRtn );
 		if ( maybeAdd ) {
-			declsToAddAfter.push_back( maybeAdd );
-			declsToAddAfter.push_back( deleteRtn );
+			addsAfter.funcDefn( maybeAdd );
+			addsAfter.funcDefn( deleteRtn );
 		}
 	}
 

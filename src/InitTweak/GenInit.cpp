@@ -47,7 +47,7 @@ namespace {
 	struct HoistArrayDimension_NoResolve final :
 			public ast::WithDeclsToAdd, public ast::WithShortCircuiting,
 			public ast::WithGuards, public ast::WithConstTranslationUnit,
-			public ast::WithVisitorRef<HoistArrayDimension_NoResolve>,
+			public ast::WithFunctionScope,
 			public ast::WithSymbolTableX<ast::SymbolTable::ErrorDetection::IgnoreErrors> {
 
 		// Inner pass looks within a type, for a part that depends on an expression

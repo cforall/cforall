@@ -28,13 +28,6 @@ std::string vtableInstanceName( std::string const & type_name );
 std::string concurrentDefaultVTableName();
 bool isVTableInstanceName( std::string const & name );
 
-/* Create a forward declaration of a vtable of the given type.
- * vtableType node is consumed.
- */
-ast::ObjectDecl * makeVtableForward(
-	CodeLocation const & location, std::string const & name,
-	ast::StructInstType const * vtableType );
-
 /* Create an initialized definition of a vtable.
  * vtableType and init (if provided) nodes are consumed.
  */

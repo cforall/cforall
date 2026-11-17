@@ -57,18 +57,35 @@ void test_uninit_alt() {
     }
 }
 
-void test_uCxxCheatSheet() {
     struct S {
         int i;
     };
     void ?{}( S & s, int i ) { s.i = i; sout | "ctor" | s.i; }
     void ^?{}( S & s ) { sout | "dtor" | s.i; }
-//  int main() {
-        enum { N = 5 };
-        array(S, N) s = { delay_init };   // no constructor calls
-        for ( i; N ) s[i]{ i };
-        for ( i; N ) sout | s[i].i;
-//  }
+    enum { N = 5 };
+void test_uCxxCheatSheet() {
+    array(S, N) s = { delay_init };   // no constructor calls
+    for ( i; N ) s[i]{ i };
+    for ( i; N ) sout | s[i].i;
+}
+
+void test_massConstruct() {
+    array( S, N ) s = { 42 };
+    for ( i; N ) sout | s[i].i;
+
+    forall( T & | is_value(T) | {
+            void ?{}( T &, zero_t );    // sut
+            void show( T & );  } )      // harness
+    void poly_mass( T ) {
+        array( T, N ) zeros = { 0 };
+        for ( i; N ) show( zeros[i] );
+    }
+    // after #210, change from char * to const char *
+    void show( double     & v ) { printf("%.1f\n", v); }
+    void show( char * & v ) { printf("%s\n", v); }
+    void ?{}( char * & this, zero_t ) { (this){ "zero!" }; }
+    poly_mass( 3.14 );
+    poly_mass( "hi" );
 }
 
 void test_extras() {
@@ -78,4 +95,7 @@ void test_extras() {
 
     printf("=== uC++ cheat sheet\n");
     test_uCxxCheatSheet();
+
+    printf("=== mass construction\n");
+    test_massConstruct();
 }

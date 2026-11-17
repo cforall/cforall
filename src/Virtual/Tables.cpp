@@ -61,30 +61,6 @@ bool isVTableInstanceName( std::string const & name ) {
 		std::string("_vtable_instance") == name.substr(1, name.size() - 17);
 }
 
-static ast::ObjectDecl * makeVtableDeclaration(
-		CodeLocation const & location, std::string const & name,
-		ast::StructInstType const * type, ast::Init const * init ) {
-	ast::Storage::Classes storage;
-	if ( nullptr == init ) {
-		storage.is_extern = true;
-	}
-	return new ast::ObjectDecl(
-		location,
-		name,
-		type,
-		init,
-		storage,
-		ast::Linkage::Cforall
-	);
-}
-
-ast::ObjectDecl * makeVtableForward(
-		CodeLocation const & location, std::string const & name,
-		ast::StructInstType const * vtableType ) {
-	assert( vtableType );
-	return makeVtableDeclaration( location, name, vtableType, nullptr );
-}
-
 static std::vector<ast::ptr<ast::Init>> buildInits(
 		CodeLocation const & location,
 		//std::string const & name,
@@ -146,7 +122,14 @@ ast::ObjectDecl * makeVtableInstance(
 		// Except this is not yet supported.
 		assert(false);
 	}
-	return makeVtableDeclaration( location, name, vtableType, init );
+	return new ast::ObjectDecl(
+		location,
+		name,
+		vtableType,
+		init,
+		ast::Storage::Classes(),
+		ast::Linkage::Cforall
+	);
 }
 
 namespace {

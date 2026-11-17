@@ -498,8 +498,7 @@ const ast::DeclWithType * ast::Pass< core_t >::visit( const ast::FunctionDecl * 
 				maybe_accept( node, &FunctionDecl::type );
 				maybe_accept( node, &FunctionDecl::attributes );
 				// First remember that we are now within a function.
-				ValueGuard< bool > oldInFunction( inFunction );
-				inFunction = true;
+				guard_in_function< core_t > inFunctionGuard { core };
 				// The function body needs to have the same scope as parameters.
 				// A CompoundStmt will not enter a new scope if atFunctionTop is true.
 				ValueGuard< bool > oldAtFunctionTop( atFunctionTop );

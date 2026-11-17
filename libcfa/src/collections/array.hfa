@@ -159,10 +159,21 @@ static inline void ?{}( arpk( N, S, Timmed, Tbase ) & this, delay_init_t ) {
 
 // call default ctor on elements
 //   array(float, 5) x;
+// must be declared separately from `Args...` form below
+// because cost calc prefers no-arg autogen over "Args == ()"
 forall( [N], S & | sized(S), Timmed &, Tbase & | { void ?{}( Timmed & ); } )
 static inline void ?{}( arpk( N, S, Timmed, Tbase ) & this ) {	
 	?{}( this, delay_init );
 	for (i; N) ?{}( (Timmed &)this.strides[i] );
+}
+
+// call given ctor uniformly on elements
+//   struct event_t ...; void ?{}( event_t &, double, const char * );
+//   array(event_t, 5) x = { 3.14, "day" };
+forall( [N], S & | sized(S), Timmed &, Tbase &, Args... | { void ?{}( Timmed &, Args ); } )
+static inline void ?{}( arpk( N, S, Timmed, Tbase ) & this, Args args ) {
+	?{}( this, delay_init );
+	for (i; N) ?{}( (Timmed &)this.strides[i], args );
 }
 
 forall( [N], S & | sized(S), Timmed &, Tbase & | { void ^?{}( Timmed & ); } )

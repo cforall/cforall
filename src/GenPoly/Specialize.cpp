@@ -30,7 +30,8 @@ namespace {
 struct SpecializeCore final :
 		public ast::WithConstTypeSubstitution,
 		public ast::WithDeclsToAdd,
-		public ast::WithVisitorRef<SpecializeCore> {
+		public ast::WithVisitorRef<SpecializeCore>,
+		public ast::WithFunctionScope {
 	std::string paramPrefix = "_p";
 
 	ast::ApplicationExpr * handleExplicitParams(

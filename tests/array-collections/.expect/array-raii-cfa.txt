@@ -161,3 +161,29 @@ dtor 3
 dtor 2
 dtor 1
 dtor 0
+=== mass construction
+ctor 42
+ctor 42
+ctor 42
+ctor 42
+ctor 42
+42
+42
+42
+42
+42
+0.0
+0.0
+0.0
+0.0
+0.0
+zero!
+zero!
+zero!
+zero!
+zero!
+dtor 42
+dtor 42
+dtor 42
+dtor 42
+dtor 42

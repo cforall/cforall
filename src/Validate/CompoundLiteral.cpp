@@ -27,7 +27,7 @@ namespace {
 
 struct CompoundLiteral final :
 		public ast::WithDeclsToAdd, public ast::WithGuards,
-		public ast::WithVisitorRef<CompoundLiteral> {
+		public ast::WithFunctionScope {
 
 	// Consider a declaration's storage when handling its initializer's immediate expression
 	ast::Storage::Classes declSC = 0;

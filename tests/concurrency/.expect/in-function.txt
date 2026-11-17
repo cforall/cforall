@@ -1,0 +1,56 @@
+=== ONE
+--- test_generator
+8610
+86.1
+--- test_coroutine
+8610
+86.1
+cancelled: cpu_on_fire
+--- test_corun
+8610
+86.1
+--- test_cofor
+8610
+86.1
+--- test_actor
+8610
+86.1
+--- test_thread
+8610
+86.1
+thread cancelled: cpu_on_fire
+x 410
+y 4.1
+= 414.1
+coroutine cancelled: cpu_on_fire
+--- test_monitor
+8610
+86.1
+=== TWO
+--- test_generator
+1360
+-136
+--- test_coroutine
+1360
+-136
+cancelled: cpu_on_fire
+--- test_corun
+1360
+-136
+--- test_cofor
+1360
+-136
+--- test_actor
+1360
+-136
+--- test_thread
+1360
+-136
+thread cancelled: cpu_on_fire
+x 160
+y -16
+= 144
+coroutine cancelled: cpu_on_fire
+--- test_monitor
+1360
+-136

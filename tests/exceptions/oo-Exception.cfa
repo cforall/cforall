@@ -1,0 +1,51 @@
+#include <Exception.hfa>
+#include <future.hfa>
+
+#define MSG( ex ) ( (ex)->virtual_table->msg( ex ) )
+
+ExceptionDecl( NoDat );
+ExceptionDecl( OneDat,
+    int i; );
+ExceptionDecl( TwoDat,
+    int i;
+    float f; );
+
+void test() {
+    printf( "------- types\n");
+    try {
+        throwResume ExceptionInst( NoDat );
+        throwResume ExceptionInst( OneDat, 32 );
+        throwResume ExceptionInst( TwoDat, 17, 3.14 );
+    } catchResume ( NoDat * e ) {
+        printf( "%s\n", MSG( e ) );
+    } catchResume ( OneDat * e ) {
+        printf( "%s %d\n", MSG( e ), e->i );
+    } catchResume ( TwoDat * e ) {
+        printf( "%s %d %g\n", MSG( e ), e->i, e->f );
+    }
+
+    printf( "------- \"catch ...\"\n");
+    try {
+        throwResume ExceptionInst( NoDat );
+        // throwResume ExceptionInst( InFunc, "xxx" );
+    } catchResume ( exception_t * e ) {
+        printf( "%s\n", MSG( e ) );
+    }
+
+    printf( "------- ExceptionPtr\n");
+    // Usage cargo-culted
+    // from cs343/teaching/assignments/questions/task/WATCola4/cardoffice.cfa
+    // as read at 2026-11-11
+    // Intent was just to capture, "What is this thing already used for?"  Got this one hit.
+    future_rc( int ) fut;
+    fut( ExceptionPtr( ExceptionInst( NoDat ) ) );
+    try {
+        int i = get(fut);  (void) i;
+    } catch ( NoDat * e ) {
+        printf("caught\n");
+    }
+}
+
+int main() {
+    test();
+}

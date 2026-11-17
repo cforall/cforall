@@ -406,7 +406,9 @@ ast::FunctionDecl * FuncGenerator::genDtorProto() const {
 	// For concurrent types, remove static storage and inline specifier, and add
 	// cfa_linkonce attribute so the destructor has linkonce semantics.
 	// This is required to share the same function pointer across TUs.
-	if ( isConcurrentType() ) {
+	// Only at file scope: a function-local type cannot be shared across TUs,
+	// and cfa_linkonce is not valid on a nested function.
+	if ( isConcurrentType() && 0 == functionNesting ) {
 		auto mut = ast::mutate( decl );
 		mut->storage = ast::Storage::Classes();
 		mut->funcSpec = ast::Function::Specs();

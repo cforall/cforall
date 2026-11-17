@@ -69,7 +69,7 @@ struct LayoutFunctionBuilder final :
 		public ast::WithConstTranslationUnit,
 		public ast::WithDeclsToAdd,
 		public ast::WithShortCircuiting,
-		public ast::WithVisitorRef<LayoutFunctionBuilder> {
+		public ast::WithFunctionScope {
 	void previsit( ast::StructDecl const * decl );
 	void previsit( ast::UnionDecl const * decl );
 };
