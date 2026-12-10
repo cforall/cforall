@@ -9,8 +9,8 @@
 // Author           : Peter A. Buhr
 // Created On       : Sat Sep  1 20:22:55 2001
 // Last Modified By : Peter A. Buhr
-// Last Modified On : Wed Oct  7 11:51:17 2026
-// Update Count     : 7351
+// Last Modified On : Wed Dec  9 21:43:43 2026
+// Update Count     : 7379
 //
 
 // This grammar is based on the ANSI99/11 C grammar, specifically parts of EXPRESSION and STATEMENTS, and on the C
@@ -388,7 +388,7 @@ if ( N ) {																		\
 %token SUSPEND											// CFA
 %token ATTRIBUTE EXTENSION								// GCC
 %token IF ELSE SWITCH CASE DEFAULT DO WHILE FOR BREAK CONTINUE GOTO RETURN
-%token CHOOSE FALLTHROUGH WITH WHEN WAITFOR WAITUNTIL	// CFA
+%token ELIF CHOOSE FALLTHROUGH WITH WHEN WAITFOR WAITUNTIL // CFA
 %token CORUN COFOR
 %token DISABLE ENABLE TRY THROW THROWRESUME AT			// CFA
 %token ASM												// C99, extension ISO/IEC 9899:1999 Section J.5.10(1)
@@ -455,7 +455,7 @@ if ( N ) {																		\
 // statements
 %type<stmt> statement					labelled_statement			compound_statement
 %type<stmt> statement_decl				statement_decl_list			statement_list_nodecl
-%type<stmt> selection_statement
+%type<stmt> selection_statement			elif_clause
 %type<clause> switch_clause_list_opt	switch_clause_list
 %type<expr> case_value
 %type<clause> case_clause				case_value_list				case_label	case_label_list
@@ -591,6 +591,7 @@ if ( N ) {																		\
 %precedence CATCHRESUME	// token precedence for start of TIMEOUT in WAITFOR statement
 %precedence FIXUP		// token precedence for start of TIMEOUT in WAITFOR statement
 %precedence FINALLY		// token precedence for start of TIMEOUT in WAITFOR statement
+%precedence ELIF		// token precedence for start of else clause in IF
 %precedence ELSE		// token precedence for start of else clause in IF/WAITFOR statement
 
 
@@ -880,6 +881,8 @@ field_name:
 		{ $$ = new ExpressionNode( build_field_name_fraction_constants( yylloc, build_field_name_FLOATINGconstant( yylloc, *$1 ), $2 ) ); }
 	| identifier_at fraction_constants_opt				// CFA, allow anonymous fields
 		{ $$ = new ExpressionNode( build_field_name_fraction_constants( yylloc, build_varref( yylloc, $1 ), $2 ) );	}
+	| '&' identifier_at fraction_constants_opt				// CFA, allow anonymous fields
+		{ $$ = new ExpressionNode( build_field_name_fraction_constants( yylloc, build_varref( yylloc, $2 ), $3 ) );	}
 	;
 
 fraction_constants_opt:
@@ -1320,8 +1323,8 @@ selection_statement:
 	IF '(' conditional_declaration ')' statement		%prec THEN
 		// explicitly deal with the shift/reduce conflict on if/else
 		{ $$ = new StatementNode( build_if( yylloc, $3, maybe_build_compound( yylloc, $5 ), nullptr ) ); }
-	| IF '(' conditional_declaration ')' statement ELSE statement
-		{ $$ = new StatementNode( build_if( yylloc, $3, maybe_build_compound( yylloc, $5 ), maybe_build_compound( yylloc, $7 ) ) ); }
+	| IF '(' conditional_declaration ')' statement elif_clause // CFA
+	 	{ $$ = new StatementNode( build_if( yylloc, $3, maybe_build_compound( yylloc, $5 ), maybe_build_compound( yylloc, $6 ) ) ); }
 	| SWITCH '(' comma_expression ')' case_clause
 		{ $$ = new StatementNode( build_switch( yylloc, true, $3, $5 ) ); }
 	| SWITCH '(' comma_expression ')' '{' push declaration_list_opt switch_clause_list_opt pop '}' // CFA
@@ -1345,6 +1348,15 @@ selection_statement:
 		}
 	| CHOOSE '(' comma_expression ')' '{' error '}'		// CFA, invalid syntax rule
 		{ SemanticError( yylloc, "illegal syntax, declarations can only appear before the list of case clauses." ); $$ = nullptr; }
+	;
+
+elif_clause:											// CFA
+	ELIF '(' conditional_declaration ')' statement		%prec THEN
+		{ $$ = new StatementNode( build_if( yylloc, $3, maybe_build_compound( yylloc, $5 ), nullptr ) ); }
+	| ELIF '(' conditional_declaration ')' statement elif_clause
+		{ $$ = new StatementNode( build_if( yylloc, $3, maybe_build_compound( yylloc, $5 ), $6 ) ); }
+	| ELSE statement
+		{ $$ = maybe_build_compound( yylloc, $2 ); }
 	;
 
 conditional_declaration:

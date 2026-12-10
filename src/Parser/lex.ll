@@ -9,8 +9,8 @@
  * Author           : Peter A. Buhr
  * Created On       : Sat Sep 22 08:58:10 2001
  * Last Modified By : Peter A. Buhr
- * Last Modified On : Sun Sep  6 20:47:54 2026
- * Update Count     : 983
+ * Last Modified On : Wed Dec  9 21:34:06 2026
+ * Update Count     : 986
  */
 
 %option yylineno
@@ -273,6 +273,7 @@ disable			{ KEYWORD_RETURN(DISABLE); }			// CFA
 do				{ KEYWORD_RETURN(DO); }
 double			{ KEYWORD_RETURN(DOUBLE); }
 dtype			{ KEYWORD_RETURN(DTYPE); }				// CFA
+elif			{ KEYWORD_RETURN(ELIF); }				// CFA
 else			{ KEYWORD_RETURN(ELSE); }
 enable			{ KEYWORD_RETURN(ENABLE); }				// CFA
 enum			{ KEYWORD_RETURN(ENUM); }

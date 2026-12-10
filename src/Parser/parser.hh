@@ -144,80 +144,81 @@ extern int yydebug;
     CONTINUE = 345,                /* CONTINUE  */
     GOTO = 346,                    /* GOTO  */
     RETURN = 347,                  /* RETURN  */
-    CHOOSE = 348,                  /* CHOOSE  */
-    FALLTHROUGH = 349,             /* FALLTHROUGH  */
-    WITH = 350,                    /* WITH  */
-    WHEN = 351,                    /* WHEN  */
-    WAITFOR = 352,                 /* WAITFOR  */
-    WAITUNTIL = 353,               /* WAITUNTIL  */
-    CORUN = 354,                   /* CORUN  */
-    COFOR = 355,                   /* COFOR  */
-    DISABLE = 356,                 /* DISABLE  */
-    ENABLE = 357,                  /* ENABLE  */
-    TRY = 358,                     /* TRY  */
-    THROW = 359,                   /* THROW  */
-    THROWRESUME = 360,             /* THROWRESUME  */
-    AT = 361,                      /* AT  */
-    ASM = 362,                     /* ASM  */
-    ALIGNAS = 363,                 /* ALIGNAS  */
-    ALIGNOF = 364,                 /* ALIGNOF  */
-    __ALIGNOF = 365,               /* __ALIGNOF  */
-    GENERIC = 366,                 /* GENERIC  */
-    STATICASSERT = 367,            /* STATICASSERT  */
-    IDENTIFIER = 368,              /* IDENTIFIER  */
-    TYPEDIMname = 369,             /* TYPEDIMname  */
-    TYPEDEFname = 370,             /* TYPEDEFname  */
-    TYPEGENname = 371,             /* TYPEGENname  */
-    TIMEOUT = 372,                 /* TIMEOUT  */
-    WAND = 373,                    /* WAND  */
-    WOR = 374,                     /* WOR  */
-    CATCH = 375,                   /* CATCH  */
-    RECOVER = 376,                 /* RECOVER  */
-    CATCHRESUME = 377,             /* CATCHRESUME  */
-    FIXUP = 378,                   /* FIXUP  */
-    FINALLY = 379,                 /* FINALLY  */
-    INTEGERconstant = 380,         /* INTEGERconstant  */
-    CHARACTERconstant = 381,       /* CHARACTERconstant  */
-    STRINGliteral = 382,           /* STRINGliteral  */
-    DIRECTIVE = 383,               /* DIRECTIVE  */
-    C23_ATTRIBUTE = 384,           /* C23_ATTRIBUTE  */
-    FLOATING_DECIMALconstant = 385, /* FLOATING_DECIMALconstant  */
-    FLOATING_FRACTIONconstant = 386, /* FLOATING_FRACTIONconstant  */
-    FLOATINGconstant = 387,        /* FLOATINGconstant  */
-    ARROW = 388,                   /* ARROW  */
-    ICR = 389,                     /* ICR  */
-    DECR = 390,                    /* DECR  */
-    LS = 391,                      /* LS  */
-    RS = 392,                      /* RS  */
-    LE = 393,                      /* LE  */
-    GE = 394,                      /* GE  */
-    EQ = 395,                      /* EQ  */
-    NE = 396,                      /* NE  */
-    ANDAND = 397,                  /* ANDAND  */
-    OROR = 398,                    /* OROR  */
-    ATTR = 399,                    /* ATTR  */
-    ELLIPSIS = 400,                /* ELLIPSIS  */
-    EXPassign = 401,               /* EXPassign  */
-    MULTassign = 402,              /* MULTassign  */
-    DIVassign = 403,               /* DIVassign  */
-    MODassign = 404,               /* MODassign  */
-    PLUSassign = 405,              /* PLUSassign  */
-    MINUSassign = 406,             /* MINUSassign  */
-    LSassign = 407,                /* LSassign  */
-    RSassign = 408,                /* RSassign  */
-    ANDassign = 409,               /* ANDassign  */
-    ERassign = 410,                /* ERassign  */
-    ORassign = 411,                /* ORassign  */
-    ErangeUpLt = 412,              /* ErangeUpLt  */
-    ErangeUpLe = 413,              /* ErangeUpLe  */
-    ErangeEq = 414,                /* ErangeEq  */
-    ErangeNe = 415,                /* ErangeNe  */
-    ErangeDownGt = 416,            /* ErangeDownGt  */
-    ErangeDownGe = 417,            /* ErangeDownGe  */
-    ErangeDownEq = 418,            /* ErangeDownEq  */
-    ErangeDownNe = 419,            /* ErangeDownNe  */
-    ATassign = 420,                /* ATassign  */
-    THEN = 421                     /* THEN  */
+    ELIF = 348,                    /* ELIF  */
+    CHOOSE = 349,                  /* CHOOSE  */
+    FALLTHROUGH = 350,             /* FALLTHROUGH  */
+    WITH = 351,                    /* WITH  */
+    WHEN = 352,                    /* WHEN  */
+    WAITFOR = 353,                 /* WAITFOR  */
+    WAITUNTIL = 354,               /* WAITUNTIL  */
+    CORUN = 355,                   /* CORUN  */
+    COFOR = 356,                   /* COFOR  */
+    DISABLE = 357,                 /* DISABLE  */
+    ENABLE = 358,                  /* ENABLE  */
+    TRY = 359,                     /* TRY  */
+    THROW = 360,                   /* THROW  */
+    THROWRESUME = 361,             /* THROWRESUME  */
+    AT = 362,                      /* AT  */
+    ASM = 363,                     /* ASM  */
+    ALIGNAS = 364,                 /* ALIGNAS  */
+    ALIGNOF = 365,                 /* ALIGNOF  */
+    __ALIGNOF = 366,               /* __ALIGNOF  */
+    GENERIC = 367,                 /* GENERIC  */
+    STATICASSERT = 368,            /* STATICASSERT  */
+    IDENTIFIER = 369,              /* IDENTIFIER  */
+    TYPEDIMname = 370,             /* TYPEDIMname  */
+    TYPEDEFname = 371,             /* TYPEDEFname  */
+    TYPEGENname = 372,             /* TYPEGENname  */
+    TIMEOUT = 373,                 /* TIMEOUT  */
+    WAND = 374,                    /* WAND  */
+    WOR = 375,                     /* WOR  */
+    CATCH = 376,                   /* CATCH  */
+    RECOVER = 377,                 /* RECOVER  */
+    CATCHRESUME = 378,             /* CATCHRESUME  */
+    FIXUP = 379,                   /* FIXUP  */
+    FINALLY = 380,                 /* FINALLY  */
+    INTEGERconstant = 381,         /* INTEGERconstant  */
+    CHARACTERconstant = 382,       /* CHARACTERconstant  */
+    STRINGliteral = 383,           /* STRINGliteral  */
+    DIRECTIVE = 384,               /* DIRECTIVE  */
+    C23_ATTRIBUTE = 385,           /* C23_ATTRIBUTE  */
+    FLOATING_DECIMALconstant = 386, /* FLOATING_DECIMALconstant  */
+    FLOATING_FRACTIONconstant = 387, /* FLOATING_FRACTIONconstant  */
+    FLOATINGconstant = 388,        /* FLOATINGconstant  */
+    ARROW = 389,                   /* ARROW  */
+    ICR = 390,                     /* ICR  */
+    DECR = 391,                    /* DECR  */
+    LS = 392,                      /* LS  */
+    RS = 393,                      /* RS  */
+    LE = 394,                      /* LE  */
+    GE = 395,                      /* GE  */
+    EQ = 396,                      /* EQ  */
+    NE = 397,                      /* NE  */
+    ANDAND = 398,                  /* ANDAND  */
+    OROR = 399,                    /* OROR  */
+    ATTR = 400,                    /* ATTR  */
+    ELLIPSIS = 401,                /* ELLIPSIS  */
+    EXPassign = 402,               /* EXPassign  */
+    MULTassign = 403,              /* MULTassign  */
+    DIVassign = 404,               /* DIVassign  */
+    MODassign = 405,               /* MODassign  */
+    PLUSassign = 406,              /* PLUSassign  */
+    MINUSassign = 407,             /* MINUSassign  */
+    LSassign = 408,                /* LSassign  */
+    RSassign = 409,                /* RSassign  */
+    ANDassign = 410,               /* ANDassign  */
+    ERassign = 411,                /* ERassign  */
+    ORassign = 412,                /* ORassign  */
+    ErangeUpLt = 413,              /* ErangeUpLt  */
+    ErangeUpLe = 414,              /* ErangeUpLe  */
+    ErangeEq = 415,                /* ErangeEq  */
+    ErangeNe = 416,                /* ErangeNe  */
+    ErangeDownGt = 417,            /* ErangeDownGt  */
+    ErangeDownGe = 418,            /* ErangeDownGe  */
+    ErangeDownEq = 419,            /* ErangeDownEq  */
+    ErangeDownNe = 420,            /* ErangeDownNe  */
+    ATassign = 421,                /* ATassign  */
+    THEN = 422                     /* THEN  */
   };
   typedef enum yytokentype yytoken_kind_t;
 #endif
@@ -316,80 +317,81 @@ extern int yydebug;
 #define CONTINUE 345
 #define GOTO 346
 #define RETURN 347
-#define CHOOSE 348
-#define FALLTHROUGH 349
-#define WITH 350
-#define WHEN 351
-#define WAITFOR 352
-#define WAITUNTIL 353
-#define CORUN 354
-#define COFOR 355
-#define DISABLE 356
-#define ENABLE 357
-#define TRY 358
-#define THROW 359
-#define THROWRESUME 360
-#define AT 361
-#define ASM 362
-#define ALIGNAS 363
-#define ALIGNOF 364
-#define __ALIGNOF 365
-#define GENERIC 366
-#define STATICASSERT 367
-#define IDENTIFIER 368
-#define TYPEDIMname 369
-#define TYPEDEFname 370
-#define TYPEGENname 371
-#define TIMEOUT 372
-#define WAND 373
-#define WOR 374
-#define CATCH 375
-#define RECOVER 376
-#define CATCHRESUME 377
-#define FIXUP 378
-#define FINALLY 379
-#define INTEGERconstant 380
-#define CHARACTERconstant 381
-#define STRINGliteral 382
-#define DIRECTIVE 383
-#define C23_ATTRIBUTE 384
-#define FLOATING_DECIMALconstant 385
-#define FLOATING_FRACTIONconstant 386
-#define FLOATINGconstant 387
-#define ARROW 388
-#define ICR 389
-#define DECR 390
-#define LS 391
-#define RS 392
-#define LE 393
-#define GE 394
-#define EQ 395
-#define NE 396
-#define ANDAND 397
-#define OROR 398
-#define ATTR 399
-#define ELLIPSIS 400
-#define EXPassign 401
-#define MULTassign 402
-#define DIVassign 403
-#define MODassign 404
-#define PLUSassign 405
-#define MINUSassign 406
-#define LSassign 407
-#define RSassign 408
-#define ANDassign 409
-#define ERassign 410
-#define ORassign 411
-#define ErangeUpLt 412
-#define ErangeUpLe 413
-#define ErangeEq 414
-#define ErangeNe 415
-#define ErangeDownGt 416
-#define ErangeDownGe 417
-#define ErangeDownEq 418
-#define ErangeDownNe 419
-#define ATassign 420
-#define THEN 421
+#define ELIF 348
+#define CHOOSE 349
+#define FALLTHROUGH 350
+#define WITH 351
+#define WHEN 352
+#define WAITFOR 353
+#define WAITUNTIL 354
+#define CORUN 355
+#define COFOR 356
+#define DISABLE 357
+#define ENABLE 358
+#define TRY 359
+#define THROW 360
+#define THROWRESUME 361
+#define AT 362
+#define ASM 363
+#define ALIGNAS 364
+#define ALIGNOF 365
+#define __ALIGNOF 366
+#define GENERIC 367
+#define STATICASSERT 368
+#define IDENTIFIER 369
+#define TYPEDIMname 370
+#define TYPEDEFname 371
+#define TYPEGENname 372
+#define TIMEOUT 373
+#define WAND 374
+#define WOR 375
+#define CATCH 376
+#define RECOVER 377
+#define CATCHRESUME 378
+#define FIXUP 379
+#define FINALLY 380
+#define INTEGERconstant 381
+#define CHARACTERconstant 382
+#define STRINGliteral 383
+#define DIRECTIVE 384
+#define C23_ATTRIBUTE 385
+#define FLOATING_DECIMALconstant 386
+#define FLOATING_FRACTIONconstant 387
+#define FLOATINGconstant 388
+#define ARROW 389
+#define ICR 390
+#define DECR 391
+#define LS 392
+#define RS 393
+#define LE 394
+#define GE 395
+#define EQ 396
+#define NE 397
+#define ANDAND 398
+#define OROR 399
+#define ATTR 400
+#define ELLIPSIS 401
+#define EXPassign 402
+#define MULTassign 403
+#define DIVassign 404
+#define MODassign 405
+#define PLUSassign 406
+#define MINUSassign 407
+#define LSassign 408
+#define RSassign 409
+#define ANDassign 410
+#define ERassign 411
+#define ORassign 412
+#define ErangeUpLt 413
+#define ErangeUpLe 414
+#define ErangeEq 415
+#define ErangeNe 416
+#define ErangeDownGt 417
+#define ErangeDownGe 418
+#define ErangeDownEq 419
+#define ErangeDownNe 420
+#define ATassign 421
+#define THEN 422
 
 /* Value type.  */
 #if ! defined YYSTYPE && ! defined YYSTYPE_IS_DECLARED
@@ -428,7 +430,7 @@ union YYSTYPE
 	ast::WaitUntilStmt::ClauseNode * wucn;
 	ast::GenericExpr * genexpr;
 
-#line 432 "Parser/parser.hh"
+#line 434 "Parser/parser.hh"
 
 };
 typedef union YYSTYPE YYSTYPE;
