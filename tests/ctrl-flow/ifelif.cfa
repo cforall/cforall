@@ -1,0 +1,126 @@
+//
+// Cforall Version 1.0.0 Copyright (C) 2017 University of Waterloo
+//
+// The contents of this file are covered under the licence agreement in the
+// file "LICENCE" distributed with Cforall.
+//
+// ifelifCtl.cfa -- 
+// 
+// Author           : Peter A. Buhr
+// Created On       : Thu Dec 10 09:27:11 2026
+// Last Modified By : Peter A. Buhr
+// Last Modified On : Thu Dec 10 09:44:38 2026
+// Update Count     : 11
+// 
+
+
+#include <fstream.hfa>
+
+int main( void ) {
+	if ( true ) sout | "correct";
+	elif ( true ) sout | "incorrect";
+	elif ( true ) sout | "incorrect";
+	else sout | "incorrect";
+
+	if ( false ) sout | "incorrect";
+	elif ( true ) sout | "correct";
+	elif ( true ) sout | "incorrect";
+	else sout | "incorrect";
+
+	if ( false ) sout | "incorrect";
+	elif ( false ) sout | "incorrect";
+	elif ( true ) sout | "correct";
+	else sout | "incorrect";
+
+	if ( false ) sout | "incorrect";
+	elif ( false ) sout | "incorrect";
+	elif ( false ) sout | "incorrect";
+	else sout | "correct";
+
+	//===================================
+
+	if ( true ) { sout | "correct"; }
+	elif ( true ) { sout | "incorrect"; }
+	elif ( true ) { sout | "incorrect"; }
+	else { sout | "incorrect"; }
+
+	if ( false ) { sout | "incorrect"; }
+	elif ( true ) { sout | "correct"; }
+	elif ( true ) { sout | "incorrect"; }
+	else { sout | "incorrect"; }
+
+	if ( false ) { sout | "incorrect"; }
+	elif ( false ) { sout | "incorrect"; }
+	elif ( true ) { sout | "correct"; }
+	else { sout | "incorrect"; }
+
+	if ( false ) { sout | "incorrect"; }
+	elif ( false ) { sout | "incorrect"; }
+	elif ( false ) { sout | "incorrect"; }
+	else { sout | "correct"; }
+
+	//===================================
+
+	if ( false ) sout | "incorrect";
+	elif ( true )
+		if ( true ) sout | "correct";
+		elif ( true ) sout | "incorrect";
+		else sout | "incorrect";
+	else sout | "incorrect";
+	
+	if ( false ) sout | "incorrect";
+	elif ( true )
+		if ( false ) sout | "incorrect";
+		elif ( true ) sout | "correct";
+		else sout | "incorrect";
+	else sout | "incorrect";
+	
+	if ( false ) sout | "incorrect";
+	elif ( true )
+		if ( false ) sout | "incorrect";
+		elif ( false ) sout | "incorrect";
+		else sout | "correct";
+	else sout | "incorrect";
+	
+	if ( false ) sout | "incorrect";
+	elif ( false )
+		if ( true ) sout | "incorrect";
+		elif ( true ) sout | "incorrect";
+		else sout | "incorrect";
+	else sout | "correct";
+
+	//===================================
+
+	if ( false ) { sout | "incorrect"; }
+	elif ( true )
+		if ( true ) { sout | "correct"; }
+		elif ( true ) { sout | "incorrect"; }
+		else { sout | "incorrect"; }
+	else { sout | "incorrect"; }
+	
+	if ( false ) { sout | "incorrect"; }
+	elif ( true )
+		if ( false ) { sout | "incorrect"; }
+		elif ( true ) { sout | "correct"; }
+		else { sout | "incorrect"; }
+	else { sout | "incorrect"; }
+	
+	if ( false ) { sout | "incorrect"; }
+	elif ( true )
+		if ( false ) { sout | "incorrect"; }
+		elif ( false ) { sout | "incorrect"; }
+		else { sout | "correct"; }
+	else { sout | "incorrect"; }
+	
+	if ( false ) { sout | "incorrect"; }
+	elif ( false )
+		if ( true ) { sout | "incorrect"; }
+		elif ( true ) { sout | "incorrect"; }
+		else { sout | "incorrect"; }
+	else { sout | "correct"; }
+} // main
+
+// Local Variables: //
+// tab-width: 4 //
+// compile-command: "cfa ifelif.cfa" //
+// End: //
